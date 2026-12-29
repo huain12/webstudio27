@@ -1,0 +1,32 @@
+name: Extract zip and deploy
+on:
+  push:
+    paths:
+      - '*.zip'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip files
+        run: |
+          cp BingSiteAuth.xml /tmp/ 2>/dev/null || true
+          cp google*.html /tmp/ 2>/dev/null || true
+          for z in *.zip; do
+            [ -f "$z" ] || continue
+            echo "Extracting $z"
+            unzip -o "$z"
+            rm "$z"
+          done
+          cp /tmp/BingSiteAuth.xml . 2>/dev/null || true
+          cp /tmp/google*.html . 2>/dev/null || true
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Extract zip and deploy"
+          git push
